@@ -149,4 +149,27 @@ return {
       },
     },
   },
+
+  {
+    "0xKitsune/pr.nvim",
+    dependencies = { "nvim-telescope/telescope.nvim" },
+    cmd = "PR",
+    keys = {
+      { "<leader>gp", "<cmd>PR<CR>", desc = "PR list open pull requests" },
+      {
+        "<leader>gP",
+        function()
+          vim.ui.input({ prompt = "PR (number, owner/repo#N, @user): " }, function(input)
+            if input and input ~= "" then
+              vim.cmd("PR " .. input)
+            end
+          end)
+        end,
+        desc = "PR open by number/user",
+      },
+    },
+    config = function()
+      require("pr").setup()
+    end,
+  },
 }
