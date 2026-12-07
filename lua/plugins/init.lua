@@ -167,9 +167,17 @@ return {
         end,
         desc = "PR open by number/user",
       },
+      {
+        "<leader>gc",
+        function()
+          require("configs.pr_comments").open()
+        end,
+        desc = "PR all comments & reviews",
+      },
     },
     config = function()
       require("pr").setup()
+      require("configs.pr_comments").setup_markers()
     end,
   },
 }
