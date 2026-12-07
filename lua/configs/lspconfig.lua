@@ -37,6 +37,14 @@ vim.lsp.config("basedpyright", {
       analysis = {
         ignore = { "*" },
         typeCheckingMode = "off",
+        autoImportCompletions = true,
+        indexing = true,
+        inlayHints = {
+          variableTypes = false,
+          functionReturnTypes = false,
+          callArgumentNames = false,
+          pytestParameters = false,
+        },
       },
     },
   },
