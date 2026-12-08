@@ -178,6 +178,7 @@ return {
     config = function()
       require("pr").setup()
       require("configs.pr_comments").setup_markers()
+      require("configs.pr_comments").patch_date_format()
     end,
   },
 }

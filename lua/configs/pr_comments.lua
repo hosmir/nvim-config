@@ -108,11 +108,37 @@ function M.setup_markers()
   end
 end
 
+-- ISO 8601 -> DD-MM-YYYY
 local function fmt_date(iso)
-  if not iso or iso == "" then
-    return ""
+  if type(iso) ~= "string" then
+    return nil
   end
-  return iso:sub(1, 10)
+  local y, m, d = iso:match "^(%d+)-(%d+)-(%d+)"
+  return y and string.format("%s-%s-%s", d, m, y) or nil
+end
+M.fmt_date = fmt_date
+
+-- pr.nvim formats dates as MM-DD-YYYY via a file-local `format_date` in
+-- review.lua and picker.lua. Swap that local for ours (shared by every
+-- closure in the file) so the PR list and PR info popup use DD-MM-YYYY.
+function M.patch_date_format()
+  local targets = {
+    { require "pr.review", "show_pr_info" },
+    { require "pr.picker", "_telescope_prs" },
+  }
+  for _, t in ipairs(targets) do
+    local fn = t[1][t[2]]
+    for i = 1, math.huge do
+      local name = fn and debug.getupvalue(fn, i)
+      if not name then
+        break
+      end
+      if name == "format_date" then
+        debug.setupvalue(fn, i, fmt_date)
+        break
+      end
+    end
+  end
 end
 
 local function body_lines(body, indent)
@@ -218,7 +244,7 @@ local function render(buf, cur, data)
   for _, r in ipairs(reviews) do
     local st = review_state[r.state] or { r.state or "?", "Normal" }
     add(
-      string.format("  %s  @%s  %s", st[1], r.author and r.author.login or "?", fmt_date(r.submittedAt)),
+      string.format("  %s  @%s  %s", st[1], r.author and r.author.login or "?", (fmt_date(r.submittedAt) or "")),
       st[2]
     )
     vim.list_extend(lines, body_lines(r.body, "    "))
@@ -232,7 +258,7 @@ local function render(buf, cur, data)
     add("  (none)", "Comment")
   end
   for _, c in ipairs(convo) do
-    add(string.format("  @%s  %s", c.author and c.author.login or "?", fmt_date(c.createdAt)), "Identifier")
+    add(string.format("  @%s  %s", c.author and c.author.login or "?", (fmt_date(c.createdAt) or "")), "Identifier")
     vim.list_extend(lines, body_lines(c.body, "    "))
     add ""
   end
@@ -297,7 +323,7 @@ local function render(buf, cur, data)
             "    L%d  @%s  %s%s",
             item.line,
             c.user or "?",
-            fmt_date(c.created_at),
+            (fmt_date(c.created_at) or ""),
             outdated and "  (outdated)" or ""
           ),
           "Identifier",
@@ -310,7 +336,7 @@ local function render(buf, cur, data)
           return a.id < b.id
         end)
         for _, rep in ipairs(replies[c.id] or {}) do
-          add(string.format("      ↳ @%s  %s", rep.user or "?", fmt_date(rep.created_at)), "Identifier", target)
+          add(string.format("      ↳ @%s  %s", rep.user or "?", (fmt_date(rep.created_at) or "")), "Identifier", target)
           for _, l in ipairs(body_lines(rep.body, "        ")) do
             add(l, nil, target)
           end
